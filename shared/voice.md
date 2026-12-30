@@ -7,7 +7,7 @@ How a review comment is written, by `code-review` and `code-review-reply`.
 - **Ask when the intent is unclear**, instead of asserting: "Why a second cache? `PriceCache` already keeps these."
 - **Cost is a first-class argument:** "one API call per order line, at 2M lines a day."
 - **Say what you didn't verify:** "not run end to end, but…"
-- **In the repository's language** (`shared/language.md`), with code names as they are in the code.
+- **In the repository's language:** what `CLAUDE.md`/`AGENTS.md` says, else that of its recent commits, else English. Code names stay as they are in the code.
 
 Good: `This runs before apply_discount on the checkout path, so the total is still pre-tax when it is rounded. Move it after, as the invoice path does.`
 

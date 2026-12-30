@@ -9,7 +9,7 @@ Every skill reads these files when it needs them, so each one says each thing on
 | `ARCHITECTURE.md` | Modules and their role, where each thing lives, dependencies, flows, technical invariants. | Style; commands (they stay in `CLAUDE.md`/`AGENTS.md`). |
 | `CODESTYLE.md` | The presets copied whole, the repository's own rules on how code and tests are written, the divergences of the current code. | Architecture; domain; workflow (commits, branches, PRs, releases: they stay in `CLAUDE.md`/`AGENTS.md` and `dtb:git`). |
 
-**Language.** Write in the repository's language (`${CLAUDE_SKILL_DIR}/../../shared/language.md`). Keep the section headings below in English as written: other skills look them up by name. `CODESTYLE.md` is all in English, its own sections included: it is about code, and code is in English. Code names are always as they are in the code. Code whose language breaks the presets (a name or comment in another language) is a divergence, fixed later in its own PR, never here.
+**Language.** Write in the repository's language: what its instructions file says, else that of its README. Keep the section headings below in English as written: other skills look them up by name. `CODESTYLE.md` is all in English, its own sections included: it is about code, and code is in English. Code names are always as they are in the code. Code whose language breaks the presets (a name or comment in another language) is a divergence, fixed later in its own PR, never here.
 
 **Based on.** Each file ends with `<!-- dtb: based on <full commit hash> -->`, the `git rev-parse HEAD` the study read, so a later update can diff from there.
 
