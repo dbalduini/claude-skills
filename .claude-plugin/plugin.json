@@ -1,5 +1,5 @@
 {
   "name": "dtb",
-  "version": "0.1.0",
-  "description": "Skills genéricas do Diego para qualquer projeto: convenções de Git, refatoração e o init que cria a pasta .dtb/ de um repositório, sobre presets de estilo de código."
+  "version": "0.2.0",
+  "description": "The Claude Code skills I use to code: init, code-review, code-refactoring and git, on top of codestyle presets."
 }
