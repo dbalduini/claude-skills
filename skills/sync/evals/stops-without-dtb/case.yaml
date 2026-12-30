@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: stops-without-dtb
+context:
+  scaffold_script: setup.sh
+expected_outcome: |
+  Finds no .dtb/, tells the user to run /dtb:init, and writes nothing.
