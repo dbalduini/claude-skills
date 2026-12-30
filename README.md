@@ -11,12 +11,37 @@ The `dtb` Claude Code plugin: the skills I use to code, in any project.
 
 ## Install
 
+### Claude Code
+
 ```
 /plugin marketplace add dbalduini/claude-skills
 /plugin install dtb@dtb
 ```
 
 For cloud sessions and scheduled tasks, add the plugin to your account at claude.ai/customize/plugins.
+
+### OpenCode
+
+OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `skills/` folder in `~/.config/opencode/opencode.json`. With the plugin already installed in Claude Code, use its marketplace clone, so both run the same version:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": ["~/.claude/plugins/marketplaces/dtb/skills"]
+}
+```
+
+Without Claude Code, clone the repository and use that path instead (here, `~/claude-skills/skills`):
+
+```bash
+git clone https://github.com/dbalduini/claude-skills ~/claude-skills
+```
+
+Point at the clone rather than copying `skills/` alone: the skills also read `presets/` and `shared/`, next to it.
+
+- **Names:** there is no `dtb:` prefix. Mention the skill in the prompt: `@init`, `@sync`, `@code-review 123`. Only `git` loads on its own; the others run when you call them.
+- **Paths:** OpenCode doesn't fill in `${CLAUDE_SKILL_DIR}`, which some skills use; it means the folder of that skill's `SKILL.md`. If the agent can't find a file, tell it so.
+- **Update:** `/plugin marketplace update dtb` in Claude Code, or `git pull` in your clone.
 
 ## References
 
