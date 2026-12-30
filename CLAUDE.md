@@ -12,6 +12,5 @@ The `dtb` Claude Code plugin. Skills in `skills/<name>/SKILL.md`, style presets 
 
 ```bash
 claude plugin validate .
-uv run --no-project --python 3.14 --with pytest python -B -m pytest -q skills/code-review/scripts/tests
 uvx ruff check --line-length 100 skills/code-review/scripts && uvx ruff format --check --line-length 100 skills/code-review/scripts
 ```

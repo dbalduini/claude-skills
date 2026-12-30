@@ -73,13 +73,13 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "read_file",
-            "description": "Lê um arquivo do repositório com os números das linhas.",
+            "description": "Read a repository file, with line numbers.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "path": {"type": "string", "description": "Caminho relativo à raiz."},
-                    "offset": {"type": "integer", "description": "Primeira linha, a partir de 1."},
-                    "limit": {"type": "integer", "description": "Quantas linhas, até 800."},
+                    "path": {"type": "string", "description": "Path relative to the root."},
+                    "offset": {"type": "integer", "description": "First line, from 1."},
+                    "limit": {"type": "integer", "description": "How many lines, up to 800."},
                 },
                 "required": ["path"],
             },
@@ -89,14 +89,14 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "grep",
-            "description": "Procura uma regex (sintaxe do ripgrep) nos arquivos de texto do repositório.",
+            "description": "Search the repository's text files for a regex (ripgrep syntax).",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "pattern": {"type": "string"},
                     "glob": {
                         "type": "string",
-                        "description": "Filtro de caminho, ex.: tests/**/*.py.",
+                        "description": "Path filter, e.g. tests/**/*.py.",
                     },
                 },
                 "required": ["pattern"],
@@ -107,12 +107,10 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "list_files",
-            "description": "Lista os arquivos do repositório que casam com um glob.",
+            "description": "List the repository files that match a glob.",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "glob": {"type": "string", "description": "Ex.: .claude/skills/*/SKILL.md"}
-                },
+                "properties": {"glob": {"type": "string", "description": "E.g. src/**/*.py"}},
                 "required": ["glob"],
             },
         },
@@ -134,7 +132,7 @@ def parse_spec(text: str) -> Spec:
     backend, sep, model = text.partition(":")
     if not sep or backend not in {"openrouter", "opencode"} or not model:
         raise SystemExit(
-            f"Modelo inválido: {text!r}. Use openrouter:<id> ou opencode:<provedor>/<id>."
+            f"Invalid model: {text!r}. Use openrouter:<id> or opencode:<provider>/<id>."
         )
     return Spec(backend, model)
 
@@ -151,10 +149,10 @@ class Sandbox:
     def resolve(self, relative: str) -> Path:
         path = (self.root / relative.lstrip("/")).resolve()
         if path != self.root and self.root not in path.parents:
-            raise PermissionError(f"{relative}: fora do repositório")
+            raise PermissionError(f"{relative}: outside the repository")
         parts = path.relative_to(self.root).parts
         if any(part in SKIP_DIRS for part in parts) or self.secret(path):
-            raise PermissionError(f"{relative}: caminho não permitido")
+            raise PermissionError(f"{relative}: path not allowed")
         return path
 
     @staticmethod
@@ -180,19 +178,19 @@ class Sandbox:
     def read_file(self, path: str, offset: int = 1, limit: int = 400) -> str:
         target = self.resolve(path)
         if not target.is_file():
-            return f"{path}: não é um arquivo"
+            return f"{path}: not a file"
         if target.stat().st_size > MAX_FILE_BYTES:
-            return f"{path}: arquivo maior que {MAX_FILE_BYTES // 1_000_000} MB; use grep"
+            return f"{path}: file larger than {MAX_FILE_BYTES // 1_000_000} MB; use grep"
         lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
         start = max(offset, 1)
         end = min(start - 1 + min(max(limit, 1), 800), len(lines))
         body = "\n".join(f"{n:>5}\t{lines[n - 1]}" for n in range(start, end + 1))
         more = (
-            f"\n[{len(lines) - end} linhas depois; continue com offset={end + 1}]"
+            f"\n[{len(lines) - end} more lines; continue with offset={end + 1}]"
             if end < len(lines)
             else ""
         )
-        return f"{path} ({len(lines)} linhas)\n{body}{more}"
+        return f"{path} ({len(lines)} lines)\n{body}{more}"
 
     def grep(self, pattern: str, glob: str = "**/*") -> str:
         """Search with ripgrep: its regex engine has no backtracking, and the call has a timeout."""
@@ -218,20 +216,21 @@ class Sandbox:
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            return f"grep passou de {TOOL_SECONDS}s; refine o padrão ou o glob"
+            return f"grep took over {TOOL_SECONDS}s; narrow the pattern or the glob"
         if found.returncode == RG_ERROR:
-            return f"erro: {found.stderr.strip()[:300]}"
+            return f"error: {found.stderr.strip()[:300]}"
         hits = [line.removeprefix("./") for line in found.stdout.splitlines()]
         if len(hits) > MAX_HITS:
             return (
-                "\n".join(hits[:MAX_HITS]) + f"\n[parou em {MAX_HITS} resultados; refine o padrão]"
+                "\n".join(hits[:MAX_HITS])
+                + f"\n[stopped at {MAX_HITS} results; narrow the pattern]"
             )
-        return "\n".join(hits) or "nenhum resultado"
+        return "\n".join(hits) or "no results"
 
     def list_files(self, glob: str) -> str:
         paths = [p.relative_to(self.root).as_posix() for p in self.files(glob)]
-        extra = f"\n[{len(paths) - 500} a mais]" if len(paths) > 500 else ""
-        return "\n".join(paths[:500]) + extra or "nenhum arquivo"
+        extra = f"\n[{len(paths) - 500} more]" if len(paths) > 500 else ""
+        return "\n".join(paths[:500]) + extra or "no files"
 
     def call(self, name: str, arguments: str) -> str:
         try:
@@ -243,11 +242,11 @@ class Sandbox:
             }[name]
             output = handler(**args)
         except KeyError:
-            output = f"ferramenta desconhecida: {name}"
+            output = f"unknown tool: {name}"
         except (PermissionError, TypeError, ValueError, re.error, OSError) as error:
-            output = f"erro: {error}"
+            output = f"error: {error}"
         if len(output) > MAX_TOOL_OUTPUT:
-            output = output[:MAX_TOOL_OUTPUT] + "\n[saída cortada; peça um trecho menor]"
+            output = output[:MAX_TOOL_OUTPUT] + "\n[output cut; ask for a smaller span]"
         return output
 
 
@@ -269,9 +268,7 @@ def openrouter_key() -> str:
                 and value.get("key")
             ):
                 return value["key"]
-    raise SystemExit(
-        "Sem chave do OpenRouter: defina OPENROUTER_API_KEY ou faça `opencode auth login`."
-    )
+    raise SystemExit("No OpenRouter key: set OPENROUTER_API_KEY or run `opencode auth login`.")
 
 
 def post(path: str, payload: dict, key: str) -> dict:
@@ -295,7 +292,7 @@ def post(path: str, payload: dict, key: str) -> dict:
                 ) from error
         except (urllib.error.URLError, TimeoutError) as error:
             if attempt == 3:
-                raise RuntimeError(f"OpenRouter inacessível: {error}") from error
+                raise RuntimeError(f"OpenRouter unreachable: {error}") from error
         time.sleep(5 * 2**attempt)
     raise AssertionError("unreachable")
 
@@ -311,7 +308,7 @@ def run_openrouter(spec: Spec, instructions: str, message: str, sandbox: Sandbox
             messages.append(
                 {
                     "role": "user",
-                    "content": "Acabaram as ferramentas. Entregue agora o review com o bloco JSON.",
+                    "content": "No more tools. Deliver the review now, with the JSON block.",
                 }
             )
         payload = {"model": spec.model, "messages": messages, "usage": {"include": True}}
@@ -325,8 +322,8 @@ def run_openrouter(spec: Spec, instructions: str, message: str, sandbox: Sandbox
             {k: v for k, v in choice.items() if k in {"role", "content", "tool_calls"} and v}
         )
         calls = choice.get("tool_calls") or []
-        names = ", ".join(c["function"]["name"] for c in calls) or "fim"
-        print(f"[{spec.name}] turno {turn}: {names}", file=sys.stderr, flush=True)
+        names = ", ".join(c["function"]["name"] for c in calls) or "end"
+        print(f"[{spec.name}] turn {turn}: {names}", file=sys.stderr, flush=True)
         if not calls:
             return {
                 "text": choice.get("content") or "",
@@ -339,7 +336,7 @@ def run_openrouter(spec: Spec, instructions: str, message: str, sandbox: Sandbox
             function = call["function"]
             output = sandbox.call(function["name"], function.get("arguments", ""))
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
-    raise RuntimeError("o modelo não terminou o review")
+    raise RuntimeError("the model did not finish the review")
 
 
 def opencode_env() -> dict[str, str]:
@@ -376,10 +373,10 @@ def run_opencode(spec: Spec, instructions: str, message: str, root: Path, diff: 
     agents = set(re.findall(r"^> (\S+) · ", log, re.MULTILINE))
     if agents != {"reviewer"}:
         raise RuntimeError(
-            f"o OpenCode não rodou só no agente reviewer (viu {sorted(agents)}): {log[-500:]}"
+            f"OpenCode did not run only the reviewer agent (saw {sorted(agents)}): {log[-500:]}"
         )
     if process.returncode != 0:
-        raise RuntimeError(f"opencode saiu com {process.returncode}: {log[-500:]}")
+        raise RuntimeError(f"opencode exited with {process.returncode}: {log[-500:]}")
     return {"text": ANSI.sub("", process.stdout)}
 
 
@@ -408,17 +405,17 @@ def review_one(spec: Spec, args: argparse.Namespace, key: str | None) -> dict:
     try:
         if spec.backend == "openrouter":
             diff = Path(args.diff).read_text(encoding="utf-8", errors="replace")
-            message = f"{context}\n\n## Diff da PR\n\n```diff\n{diff}\n```"
+            message = f"{context}\n\n## The diff\n\n```diff\n{diff}\n```"
             assert key is not None
             result |= run_openrouter(spec, instructions, message, Sandbox(Path(args.root)), key)
         else:
-            message = f"{context}\n\nO diff da PR está no arquivo anexado."
+            message = f"{context}\n\nThe diff is in the attached file."
             result |= run_opencode(spec, instructions, message, Path(args.root), Path(args.diff))
         review = parse_review(result["text"])
-        result["status"] = "ok" if review else "sem-json"
+        result["status"] = "ok" if review else "no-json"
         result["review"] = review
     except Exception as error:  # noqa: BLE001 - one failing reviewer must not stop the others
-        result |= {"status": "erro", "error": str(error)}
+        result |= {"status": "error", "error": str(error)}
     result["seconds"] = round(time.monotonic() - started, 1)
     Path(args.out, f"{spec.name}.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -436,7 +433,7 @@ def run(args: argparse.Namespace) -> int:
         review = result.get("review") or {}
         cost = (result.get("usage") or {}).get("cost")
         print(
-            f"{result['name']}\t{result['status']}\t{len(review.get('findings', []))} achados"
+            f"{result['name']}\t{result['status']}\t{len(review.get('findings', []))} findings"
             f"\t{result['seconds']}s"
             + (f"\tUS$ {cost:.4f}" if cost else "")
             + (f"\t{result['error']}" if result.get("error") else "")
@@ -456,9 +453,9 @@ def models(args: argparse.Namespace) -> int:
         if spec.backend == "openrouter":
             info = available.get(spec.model)
             tools = info and "tools" in (info.get("supported_parameters") or [])
-            state = "ok" if tools else ("sem ferramentas" if info else "não existe")
+            state = "ok" if tools else ("no tools" if info else "missing")
         else:
-            state = "ok" if spec.model in listed else "não existe"
+            state = "ok" if spec.model in listed else "missing"
         missing += state != "ok"
         print(f"{spec.backend}:{spec.model}\t{state}")
     return 1 if missing else 0
@@ -470,9 +467,9 @@ def main() -> int:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     run_parser = commands.add_parser("run")
-    run_parser.add_argument("--root", required=True, help="Worktree da branch da PR.")
+    run_parser.add_argument("--root", required=True, help="Worktree of the change's branch.")
     run_parser.add_argument("--diff", required=True)
-    run_parser.add_argument("--context", required=True, help="Markdown com o que a PR faz.")
+    run_parser.add_argument("--context", required=True, help="Markdown with what the change does.")
     run_parser.add_argument("--out", required=True)
     run_parser.add_argument("--model", action="append")
     models_parser = commands.add_parser("models")

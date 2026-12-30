@@ -17,7 +17,7 @@ Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, c
 - Post only as a `COMMENT` review: never approve or request changes. The verdict is in the text.
 - Never say a check passed when it didn't run: `NOT RUN: <reason>`.
 - Work in a disposable worktree; the user's checkout doesn't change.
-- Write in the repository's language (README, commits).
+- Write in the language the agent's instructions set (`shared/voice.md`).
 
 ## Target
 
@@ -51,7 +51,7 @@ No reviewer flag: the orchestrator reviews alone. Each flag adds one reviewer, a
     --root $work/tree --diff $work/change.diff --context $work/context.md --out $work/reviewers --model <spec> ...
   ```
 
-  Each writes `$work/reviewers/<name>.json` with `status` (`ok`, `sem-json`, `erro`), the `review`, the raw `text`, seconds and cost. A failing reviewer doesn't stop the others; the table says which failed and why. On `sem-json`, read the `text`.
+  Each writes `$work/reviewers/<name>.json` with `status` (`ok`, `no-json`, `error`), the `review`, the raw `text`, seconds and cost. A failing reviewer doesn't stop the others; the table says which failed and why. On `no-json`, read the `text`.
 
 ## Procedure
 
@@ -61,7 +61,7 @@ Set once: `work=$(mktemp -d)`.
 2. **Worktree:** `git fetch -q origin && git worktree add -q $work/tree <head>`.
 3. **Read the criteria:** `.dtb/` whole, `CLAUDE.md`/`AGENTS.md`, the spec or decision the change cites. **No `.dtb/`:** use the presets from the plugin root (`principles.md` and the change's languages) and say in the table that `/dtb:init` is missing.
 4. **Run the checks** in the worktree: the *Checks* of the preset in `.dtb/CODESTYLE.md` and the commands of `CLAUDE.md`/CI. Report only diagnostics the diff introduced.
-5. **Context in four lines,** from the diff first and the description second, written to `$work/context.md` for the reviewers (without your findings) and shown in the table:
+5. **Context in four lines,** from the diff first and the description second, written to `$work/context.md` for the reviewers (with the review language, without your findings) and shown in the table:
    - **Problem:** what is wrong or missing today.
    - **How:** what the change does, mechanically.
    - **Touches:** files, modules, contracts, other repositories.
