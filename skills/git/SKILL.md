@@ -1,14 +1,15 @@
 ---
 name: git
-description: Convenções de Git para todos os repositórios. Carregue antes da primeira operação com Git ou PRs na sessão, inclusive consultas de status, histórico e diffs, ou trabalho com branches, commits, pushes e merges.
+description: Git conventions for every repository. Load before the first Git or PR operation of the session, including status, history and diff queries, and work with branches, commits, pushes and merges.
 ---
 
 # Git
 
-Se o repositório tiver convenções próprias (no `CLAUDE.md`, no `AGENTS.md` ou numa skill `git` do projeto), elas valem por cima destas.
+A repository's own conventions (in `CLAUDE.md`, `AGENTS.md` or a project `git` skill) win over these.
 
-- Use [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/): `tipo(escopo): descrição` ou `tipo: descrição` se o escopo não ajudar. Escolha o tipo pelo propósito (`feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`). Use uma descrição curta em português, no imperativo e sem ponto final. Vale também para commits de automações.
-- Use uma branch por sessão e abra uma PR para a branch principal, ou reutilize a PR dessa branch.
-- Não faça push direto na branch principal.
-- Assim que confirmar o merge da PR, volte para a branch principal com `git switch <principal>` e sincronize com `git pull --ff-only origin <principal>`. Se isso não for possível sem afetar alterações locais, preserve-as e informe o bloqueio.
-- Nunca mova nem apague uma tag existente.
+- **Language:** commit messages and PR text in the repository's language, per `${CLAUDE_SKILL_DIR}/../../shared/language.md`.
+- **[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):** `type(scope): description`, or `type: description` when a scope doesn't help. Pick the type by purpose (`feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`). A short description, imperative, no final period. Automations' commits too.
+- **A branch per session,** and a PR to the main branch, or reuse that branch's PR.
+- **Never push directly to the main branch.**
+- **After the PR is merged,** go back with `git switch <main>` and sync with `git pull --ff-only origin <main>`. If that can't happen without touching local changes, keep them and report the block.
+- **Never move or delete an existing tag.**
