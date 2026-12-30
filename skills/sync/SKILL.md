@@ -1,7 +1,7 @@
 ---
 name: sync
-description: Keep a repository's `.dtb/` current. Reads what came in since the last commit that touched `.dtb/` (merged PRs, fix PRs, review comments, structure changes, new terms, preset changes), proposes changes to GLOSSARY.md, DOMAIN.md, ARCHITECTURE.md and CODESTYLE.md with the evidence for each, and writes only what the user approves. Run by the user as /dtb:sync in the repository's root.
-argument-hint: "[<commit> = start point; empty = the last commit that touched .dtb/]"
+description: Keep a repository's `.dtb/` current. Reads what came in since `.dtb/` was last written (merged PRs, fix PRs, review comments, structure changes, new terms, preset changes), proposes changes to GLOSSARY.md, DOMAIN.md, ARCHITECTURE.md and CODESTYLE.md with the evidence for each, and writes only what the user approves. Run by the user as /dtb:sync in the repository's root.
+argument-hint: "[<commit> = start point; empty = the based on line of .dtb/]"
 disable-model-invocation: true
 ---
 
@@ -36,7 +36,7 @@ The plugin root is `${CLAUDE_SKILL_DIR}/../..`. Read the presets, `shared/tools.
 - Run `mktemp -d` once and use the path it prints, written out, as `<work>` in later commands: no `$var`, `{ …; }` group or `&&` chain, which Claude Code refuses to check (`files.md`, *CODESTYLE.md*).
 - **`.dtb/` with its four files** (`GLOSSARY.md`, `DOMAIN.md`, `ARCHITECTURE.md`, `CODESTYLE.md`). Missing: stop and tell the user to run `/dtb:init`.
 - **Uncommitted changes in `.dtb/`** (`git status --short -- .dtb/`): stop and ask. They are someone's unreviewed edits; mixing them with the proposals would hide which is which.
-- **Start point:** the argument if given, else `git log -1 --format=%H -- .dtb/`. Also read each file's `<!-- dtb: based on <hash> -->`; a file based on an older commit than the start point is read from its own hash. Say the range: `<start>..HEAD`, its commit count and dates.
+- **Start point:** the argument if given, else the `<!-- dtb: based on <hash> -->` line of the four files: the commit the files were written from. If they differ, take the oldest. Only when a file has no such line, or its hash is not an ancestor of `HEAD` (`git merge-base --is-ancestor`), fall back to `git log -1 --format=%H -- .dtb/` and say so. Say the range: `<start>..HEAD`, its commit count and dates.
 - **`gh`** works on this repository (`gh repo view --json nameWithOwner`)? If not, the run uses only git, and the report says that PRs and reviews were not read.
 
 ### 2. Gather what came in
@@ -49,7 +49,8 @@ All of it, from `<start>..HEAD` (commands in `references/github.md`):
 - **Review feedback** on those PRs: inline threads, review summaries, PR comments, including `code-review` findings (`**P1** · 80% · …`) and `code-review-reply` answers (`**DO**`/`**WON'T**`). A comment that repeats across PRs, or a DO the author fixed more than once, is a rule waiting to be written.
 - **New terms:** names of new types, modules and config keys in the diff, and domain words in PR titles and descriptions that `GLOSSARY.md` lacks.
 - **Presets:** `cat` the presets that `CODESTYLE.md` copies (its header lists them), with absolute paths in one simple command, into `<work>/presets.md`, and diff it with the copied block in `CODESTYLE.md` (from the line after the header to `# Repository rules`). Also: a language the repository now uses whose preset exists, or a preset that was empty and no longer is.
-- **The current divergences:** for each row of *Divergences from the current code*, check with `rg` whether the code still does it. A fixed row is proposed for removal; new code that follows a divergence instead of the preset is a new row.
+- **The current divergences:** for each row of *Divergences from the current code*, check with `rg` whether the code still does it. A fixed row is proposed for removal.
+- **New code against the presets:** the files added or changed in the range (`git diff --name-only <start> HEAD`) are checked against the presets and the *Repository rules* the way `files.md` says for `init` (linter config, `rg` for the patterns the presets forbid, the idioms of the language preset). Each hit is a new *Divergences* row, in a group of its own or in an existing one. Only lines that came in the range count (`git diff -U0`); code from before the start point is not this run's to judge.
 
 **Many PRs** (more than about 20): be the orchestrator of a team. Give each agent a batch of PRs and the path of `files.md`; each returns candidate proposals in the table's format below, each with its evidence, not dumps. Merge them yourself, and fold duplicates into one proposal with all the evidence.
 

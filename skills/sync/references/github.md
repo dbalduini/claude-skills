@@ -5,7 +5,8 @@
 ## The range
 
 ```sh
-git log -1 --format=%H -- .dtb/                     # start point
+rg -o 'dtb: based on [0-9a-f]+' .dtb/                # start point
+git log -1 --format=%H -- .dtb/                     # fallback start point
 git log -1 --format=%cI <start>                     # its date, for the PR search
 git log --oneline <start>..HEAD
 git diff --name-status --find-renames <start> HEAD
