@@ -21,7 +21,8 @@ The plugin root is `${CLAUDE_SKILL_DIR}/../..`. Read the presets and `shared/` f
 ## What it never does
 
 - **Never cleans, moves, renames or removes anything outside `.dtb/`.** Content that already exists (`CLAUDE.md`, a root `ARCHITECTURE.md`, `SPEC.md`, `docs/…`) is *copied* into `.dtb/` and stays duplicated. Removing the duplication is a later, separate request from the user; doing it here would mix two decisions in one review.
-- **No commit, push or PR** in the target repository. Write the files and report; committing follows `dtb:git`, with the user's ok.
+- **In the current checkout:** no worktree and no new branch, even when the repository's instructions ask for one per task. Write the files there and report.
+- **No commit, push or PR** in the target repository; committing follows `dtb:git`, with the user's ok.
 - **No edits to code, `.claude/settings.json`, CI or anything else.** Problems found in the code are reported, not fixed.
 
 ## Steps
