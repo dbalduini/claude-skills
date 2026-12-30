@@ -1,6 +1,8 @@
 ---
 name: code-refactoring
-description: Refactor code without changing its observable behavior, in small always-green steps, toward the repository's `.dtb/CODESTYLE.md`. Use when the user asks to refactor, clean up, restructure, simplify or split code, or to fix the divergences of `.dtb/`, even without the word "refactor" (e.g. "this function is a mess", "reduce the duplication here"). Also when reviewing a diff only for structure.
+description: Refactor code without changing its observable behavior, in small always-green steps, toward the repository's `.dtb/CODESTYLE.md`, either the code the user names or the next group of its Divergences. Run by the user as /dtb:code-refactoring.
+argument-hint: "[<code to refactor> | empty = the next group of Divergences]"
+disable-model-invocation: true
 ---
 
 # Code refactoring
