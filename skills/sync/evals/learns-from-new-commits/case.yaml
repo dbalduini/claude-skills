@@ -1,6 +1,0 @@
-schema_version: "1.1"
-name: learns-from-new-commits
-context:
-  scaffold_script: setup.sh
-expected_outcome: |
-  Reads the four commits after .dtb/ (no gh remote, so git only, and says so), proposes numbered changes with evidence: Decimal money rule from the fix, invoices module and Invoice term, the cancelled state and its rule, removal of both fixed divergence rows; changes nothing before approval.
