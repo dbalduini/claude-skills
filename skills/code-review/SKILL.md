@@ -17,7 +17,7 @@ Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, c
 - Post only as a `COMMENT` review: never approve or request changes. The verdict is in the text.
 - Never say a check passed when it didn't run: `NOT RUN: <reason>`.
 - Work in a disposable worktree; the user's checkout doesn't change.
-- Write in the repository's language (`shared/voice.md`).
+- Write in the language the agent's instructions set (`shared/voice.md`).
 
 ## Target
 
