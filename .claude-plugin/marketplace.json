@@ -1,11 +1,13 @@
 {
   "name": "dtb",
-  "owner": {"name": "Diego Balduini"},
+  "owner": {
+    "name": "Diego Balduini"
+  },
   "plugins": [
     {
       "name": "dtb",
       "source": "./",
-      "description": "Skills genéricas do Diego para qualquer projeto: convenções de Git, refatoração e o init que cria a pasta .dtb/ de um repositório, sobre presets de estilo de código."
+      "description": "Opinionated Claude Code skills for writing and reviewing code."
     }
   ]
 }
