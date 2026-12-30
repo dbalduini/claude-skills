@@ -7,7 +7,7 @@
     {
       "name": "dtb",
       "source": "./",
-      "description": "The Claude Code skills I use to code: init, code-review, code-refactoring and git, on top of codestyle presets."
+      "description": "Opinionated Claude Code skills for writing and reviewing code."
     }
   ]
 }
