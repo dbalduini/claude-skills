@@ -93,7 +93,7 @@ Append to the instructions file found in step 1 (append only; change nothing tha
 - [`.dtb/ARCHITECTURE.md`](.dtb/ARCHITECTURE.md): modules, dependencies, flows and technical invariants.
 - [`.dtb/CODESTYLE.md`](.dtb/CODESTYLE.md): how code is written here; the preset wins over the habit.
 
-To update these files, run `/dtb:init` again and choose to replace them.
+To keep these files current, run `/dtb:sync`.
 ```
 
 Links, never `@.dtb/...` imports: an import loads the four files into every session, and the skills read them only when they need them. If the section is already there, leave it.
