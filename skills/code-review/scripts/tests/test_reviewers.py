@@ -35,7 +35,7 @@ def test_reads_inside_with_line_numbers(tree: Path) -> None:
 )
 def test_refuses_outside_secret_and_git(tree: Path, path: str) -> None:
     out = reviewers.Sandbox(tree).call("read_file", f'{{"path": "{path}"}}')
-    assert out.startswith("erro:")
+    assert out.startswith("error:")
 
 
 def test_grep_and_list_skip_refused_files(tree: Path) -> None:
@@ -65,12 +65,12 @@ def test_grep_finds_with_line_numbers_and_survives_a_backtracking_pattern(tree: 
     sandbox = reviewers.Sandbox(tree)
     assert sandbox.grep("y = 2") == "src/a.py:2:y = 2"
     (tree / "src/b.txt").write_text("a" * 5000 + "!\n", encoding="utf-8")
-    assert sandbox.grep("(a+)+$", "src/*.txt") == "nenhum resultado"
+    assert sandbox.grep("(a+)+$", "src/*.txt") == "no results"
 
 
 def test_read_file_refuses_huge_files(tree: Path) -> None:
     (tree / "big.txt").write_bytes(b"x" * (reviewers.MAX_FILE_BYTES + 1))
-    assert "maior que" in reviewers.Sandbox(tree).read_file("big.txt")
+    assert "larger than" in reviewers.Sandbox(tree).read_file("big.txt")
 
 
 def test_opencode_gets_no_api_keys(monkeypatch: pytest.MonkeyPatch) -> None:

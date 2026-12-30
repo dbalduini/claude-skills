@@ -106,14 +106,14 @@ def problem(comment: dict, found: dict[tuple[str, str, int], DiffLine]) -> str |
         return "falta path ou line"
     end = found.get((path, side, line))
     if end is None:
-        return f"{path} {side} {line} não está em nenhum hunk do diff"
+        return f"{path} {side} {line} is in no hunk of the diff"
     start_line = comment.get("start_line")
     if start_line is None:
         return None
     start_side = comment.get("start_side", side)
     start = found.get((path, start_side, start_line))
     if start is None:
-        return f"{path} {start_side} {start_line} não está em nenhum hunk do diff"
+        return f"{path} {start_side} {start_line} is in no hunk of the diff"
     if start.hunk != end.hunk:
         return f"{path} {start_line}-{line} atravessa hunks diferentes"
     if start_side == side and start_line >= line:
@@ -133,11 +133,11 @@ def check(diff: str, payload_path: Path, fix: bool) -> int:
             text = found[(comment["path"], side, comment["line"])].text
             print(f"{comment['path']}:{side}:{comment['line']}\t{text.strip()}")
             continue
-        print(f"inválido: {reason}", file=sys.stderr)
+        print(f"invalid: {reason}", file=sys.stderr)
         where = f"{comment.get('path')}:{comment.get('line')}"
         moved[where].append(comment.get("body", ""))
     if not moved:
-        print(f"ok: {len(valid)} comentário(s) ancorados no diff")
+        print(f"ok: {len(valid)} comment(s) anchored in the diff")
         return 0
     if not fix:
         return 1
@@ -146,10 +146,10 @@ def check(diff: str, payload_path: Path, fix: bool) -> int:
     )
     payload["comments"] = valid
     payload["body"] = (
-        f"{payload.get('body', '').rstrip()}\n\n### Comentários fora do diff\n\n{notes}\n"
+        f"{payload.get('body', '').rstrip()}\n\n### Comments outside the diff\n\n{notes}\n"
     )
     payload_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
-    print(f"corrigido: {sum(map(len, moved.values()))} comentário(s) movidos para o body")
+    print(f"fixed: {sum(map(len, moved.values()))} comment(s) moved to the body")
     return 0
 
 
