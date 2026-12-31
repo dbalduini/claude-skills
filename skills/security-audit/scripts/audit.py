@@ -120,6 +120,7 @@ SHAPES = {
 }
 PATTERNS = {name: re.compile(pattern) for name, pattern in SHAPES.items()}
 CODE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
+WORD = re.compile(r"[A-Za-z_]+")
 
 
 def run(*command: str, cwd: Path | None = None, stdin: str | None = None, timeout: int = 900):
@@ -322,18 +323,30 @@ def redact(tree: Path) -> list[dict]:
     """Replaces every key shape by REDACTED in the files of TREE; returns them masked."""
     found = []
     for path, text in text_files(tree):
-        secrets = set()
+        spans, secrets = set(), set()
         for rule, pattern in PATTERNS.items():
             for match in pattern.finditer(text):
                 secret = match["secret"]
                 if secret == PLACEHOLDER or (rule == "assignment" and CODE.fullmatch(secret)):
                     continue
+                spans.add(match.span("secret"))
                 secrets.add(secret)
                 line = text.count("\n", 0, match.start("secret")) + 1
                 found.append({"rule": rule, "path": path, "line": line, "mask": mask(secret)})
-        if secrets:
+        if spans:
+            merged: list[list[int]] = []  # two shapes can match overlapping text
+            for start, end in sorted(spans):
+                if merged and start <= merged[-1][1]:
+                    merged[-1][1] = max(merged[-1][1], end)
+                else:
+                    merged.append([start, end])
+            for start, end in reversed(merged):
+                text = text[:start] + PLACEHOLDER + text[end:]
+            # A value that is also a plain word (`secret`, `password`) is replaced only where it
+            # matched; any other is replaced everywhere, since it can repeat outside a shape.
             for secret in sorted(secrets, key=len, reverse=True):
-                text = text.replace(secret, PLACEHOLDER)
+                if not WORD.fullmatch(secret):
+                    text = text.replace(secret, PLACEHOLDER)
             path.write_text(text, encoding="utf-8", errors="surrogateescape")
     return found
 

@@ -208,7 +208,10 @@ class Sandbox:
 
     def grep(self, pattern: str, glob: str = "**/*") -> str:
         """Search with ripgrep: its regex engine has no backtracking, and the call has a timeout."""
-        excluded = [f"!{name}" for name in (*SECRET_NAMES, *(f"{d}/" for d in SKIP_DIRS))]
+        # `!.git/` matches only a directory; in a worktree `.git` is a file holding a home path.
+        excluded = [
+            f"!{name}" for name in (*SECRET_NAMES, *SKIP_DIRS, *(f"{d}/" for d in SKIP_DIRS))
+        ]
         command = [
             "rg",
             "--line-number",
