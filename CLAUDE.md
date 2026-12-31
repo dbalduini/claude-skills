@@ -12,5 +12,5 @@ The `dtb` Claude Code plugin. Skills in `skills/<name>/SKILL.md`, style presets 
 
 ```bash
 claude plugin validate .
-uvx ruff check --line-length 100 skills/code-review/scripts && uvx ruff format --check --line-length 100 skills/code-review/scripts
+uvx ruff check --line-length 100 skills/*/scripts && uvx ruff format --check --line-length 100 skills/*/scripts
 ```
