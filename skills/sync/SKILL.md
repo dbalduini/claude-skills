@@ -33,7 +33,7 @@ The plugin root is `${CLAUDE_SKILL_DIR}/../..`. Read the presets, `shared/tools.
 - Run `date +%T` at the start of steps 2, 3, 4 and 5, and once at the end, to report how long each took.
 - Find the agent instructions file (`CLAUDE.md`, else `AGENTS.md`; if `CLAUDE.md` only imports `AGENTS.md`, the latter) for the language to write in.
 - Read `${CLAUDE_SKILL_DIR}/../../shared/tools.md` and use those tools (`rg`, `eza`, `git`, `gh`).
-- Run `mktemp -d` once and use the path it prints, written out, as `<work>` in later commands: no `$var`, `{ …; }` group or `&&` chain, which Claude Code refuses to check (`files.md`, *CODESTYLE.md*).
+- Run `mkdir -p ~/.dtb/tmp`, then `mktemp -d ~/.dtb/tmp/sync.XXXXXX` once, and use the path it prints, written out, as `<work>` in later commands: no `$var`, `{ …; }` group or `&&` chain, which Claude Code refuses to check (`files.md`, *CODESTYLE.md*).
 - **`.dtb/` with its four files** (`GLOSSARY.md`, `DOMAIN.md`, `ARCHITECTURE.md`, `CODESTYLE.md`). Missing: stop and tell the user to run `/dtb:init`.
 - **Uncommitted changes in `.dtb/`** (`git status --short -- .dtb/`): stop and ask. They are someone's unreviewed edits; mixing them with the proposals would hide which is which.
 - **Start point:** the argument if given, else the `<!-- dtb: based on <hash> -->` line of the four files: the commit the files were written from. If they differ, take the oldest. Only when a file has no such line, or its hash is not an ancestor of `HEAD` (`git merge-base --is-ancestor`), fall back to `git log -1 --format=%H -- .dtb/` and say so. Say the range: `<start>..HEAD`, its commit count and dates.
