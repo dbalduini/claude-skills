@@ -43,8 +43,6 @@ Every audit ends in one Markdown file with exactly these sections, in this order
 
 | Check | State |
 | --- | --- |
-| CI scans: secrets, dependencies, workflows, code | <yes / no / partial: which> |
-| Dependabot (`.github/dependabot.yml`) | <yes / no / ecosystems missing> |
 | Secret scanning, push protection | <on / off / unknown> |
 | Open alerts | Dependabot <n> · code scanning <n> · secret scanning <n> |
 
