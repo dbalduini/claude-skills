@@ -1,7 +1,6 @@
 ---
 name: clean
-description: Clean up a checkout after its work is merged: local branches whose PR was merged, their worktrees, stale remote refs and tool caches. Asks before anything that might hold work. Run by the user as /dtb:clean.
-disable-model-invocation: true
+description: Clean up a checkout after its work is merged: local branches whose PR was merged, their worktrees, stale remote refs and tool caches. Asks before anything that might hold work. Use when the user asks to clean up the repository, its branches, worktrees or caches, or runs /dtb:clean.
 ---
 
 # clean
