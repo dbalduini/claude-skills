@@ -16,7 +16,7 @@ Usage:
 5. Every secret of a known shape, in the tree and .audit/, replaced by REDACTED: nothing that
    reads WORK/tree afterwards sees one. They are listed masked (`ghp_…(40)`).
 6. Every commit author and committer, with how many commits each.
-7. On GitHub: the security features, the CI scans and Dependabot, and the open alerts
+7. On GitHub: secret scanning and push protection, and the open alerts
    (never a secret's value).
 8. WORK/context.md, the auditors' context: inventory, hot spots, what .audit/ holds, and the
    Security section of the presets' principles. The findings stay out.
@@ -62,8 +62,6 @@ HOT_SPOTS = (
     "CLAUDE.md", "AGENTS.md", ".claude/*", ".cursor/*", ".opencode/*", "*memory*", "*transcript*",
     ".github/*", "*fixture*", "*sample*", "*example*", "*seed*", "*dump*",
 )  # fmt: skip
-CI_SCANS = {"secrets": "gitleaks", "dependencies": "osv-scanner", "workflows": "zizmor"}
-CI_SCANS |= {"code": "semgrep"}
 GITHUB_TEXTS = {
     "repository": "repos/{r}",
     "pulls": "repos/{r}/pulls?state=all&per_page=100",
@@ -288,20 +286,12 @@ def github_texts(slug: str, out: Path, not_run: list[str]) -> dict:
     return counts
 
 
-def protections(slug: str, tree: Path, not_run: list[str]) -> list[str]:
+def protections(slug: str, not_run: list[str]) -> list[str]:
     lines = []
     found, error = gh_items(f"repos/{slug}")
     features = (found or [{}])[0].get("security_and_analysis") or {}
     for feature in ("secret_scanning", "secret_scanning_push_protection"):
         lines.append(f"- {feature}: {(features.get(feature) or {}).get('status', 'unknown')}")
-    workflows = tree / ".github" / "workflows"
-    text = "".join(
-        p.read_text(errors="replace").lower() for p in workflows.glob("*.y*ml") if p.is_file()
-    )
-    for scan, tool in CI_SCANS.items():
-        lines.append(f"- CI {scan} ({tool}): {'yes' if tool in text else 'no'}")
-    dependabot = any((tree / ".github" / f"dependabot.{e}").is_file() for e in ("yml", "yaml"))
-    lines.append(f"- Dependabot config: {'yes' if dependabot else 'no'}")
     for name, (endpoint, fields) in ALERTS.items():
         items, error = gh_items(endpoint.format(r=slug))
         if items is None:
@@ -428,7 +418,7 @@ def prepare(args: argparse.Namespace) -> int:
         not_run.append("GitHub texts, protections and alerts: --no-github")
     elif slug:
         texts = github_texts(slug, audit / "github", not_run)
-        guards = protections(slug, tree, not_run)
+        guards = protections(slug, not_run)
     if stats["cut"]:
         not_run.append(f"history past {MAX_BYTES // 1_000_000} MB: not collected")
 
