@@ -1,7 +1,7 @@
 """Do the mechanical part of a security audit, with git, gh and rg only, and clean up after it.
 
 Usage:
-    audit.py prepare --repo REPO --work WORK [--no-github] [--watchlist FILE]
+    audit.py prepare --repo REPO --work WORK [--no-github]
     audit.py clean --repo REPO --work WORK
 
 `prepare`, in order:
@@ -15,16 +15,14 @@ Usage:
    issues, every kind of comment, releases), unless --no-github.
 5. Every secret of a known shape, in the tree and .audit/, replaced by REDACTED: nothing that
    reads WORK/tree afterwards sees one. They are listed masked (`ghp_…(40)`).
-6. The watchlist (default ${XDG_CONFIG_HOME:-~/.config}/dtb/security-audit.md, `## User` and
-   `## Agents`, one term per line), plus the git identity, the gh login and the username forms
-   of each name, searched over the redacted tree and .audit/; and every commit author.
+6. Every commit author and committer, with how many commits each.
 7. On GitHub: the security features, the CI scans and Dependabot, and the open alerts
    (never a secret's value).
 8. WORK/context.md, the auditors' context: inventory, hot spots, what .audit/ holds, and the
-   Security section of the presets' principles. The watchlist and the findings stay out.
+   Security section of the presets' principles. The findings stay out.
 
 It writes WORK/local.md, everything the orchestrator needs, secrets masked, and prints its
-path. The watchlist's terms stay in WORK, outside the tree the auditors read.
+path.
 """
 
 import argparse
@@ -350,33 +348,7 @@ def redact(tree: Path) -> list[dict]:
     return found
 
 
-# --- 6. Watchlist and authors -----------------------------------------------------------
-
-
-def username_forms(term: str) -> list[str]:
-    words = re.findall(r"[^\W\d_]+", term)
-    if len(words) < 2 or "@" in term:
-        return []
-    first, last = words[0].lower(), words[-1].lower()
-    return [f"{first}.{last}", f"{first}{last}", f"{first}_{last}", f"{first[0]}{last}"]
-
-
-def watchlist(path: Path, repo: Path) -> dict[str, list[str]]:
-    sections: dict[str, list[str]] = {"user": [], "agents": []}
-    current = None
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if heading := re.match(r"^##\s+(\w+)", line):
-                current = heading[1].lower() if heading[1].lower() in sections else None
-            elif current and line.strip() and not line.lstrip().startswith(("<", "#")):
-                sections[current].append(line.strip())
-    identity = [git(repo, "config", key).strip() for key in ("user.name", "user.email")]
-    login = run("gh", "api", "user", "--jq", ".login", timeout=60).stdout.strip()
-    sections["user"] += [term for term in (*identity, login) if term]
-    for name, terms in sections.items():
-        forms = [form for term in terms for form in username_forms(term)]
-        sections[name] = sorted(set(terms + forms), key=str.lower)
-    return sections
+# --- 6. Authors -----------------------------------------------------------------------
 
 
 class Commits:
@@ -399,38 +371,16 @@ class Commits:
         return shas[at] if at >= 0 else ""
 
 
-def search(terms: list[str], terms_file: Path, tree: Path, commits: Commits) -> list[str]:
-    terms_file.write_text("\n".join(terms) + "\n", encoding="utf-8")
-    if not terms:
-        return []
-    command = ("rg", "-n", "-i", "-w", "-F", "--hidden", "--no-heading", "--color=never")
-    found = run(*command, "-g", "!.git", "-f", str(terms_file), str(tree)).stdout.splitlines()
-    hits = []
-    for hit in found:
-        path, line, text = hit.split(":", 2)
-        if COMMIT.match(text):  # an author line: the authors section lists it
-            continue
-        where = Path(path).relative_to(tree).as_posix()
-        sha = commits.of(Path(path), int(line)) if where.startswith(".audit/history/") else ""
-        term = next((t for t in terms if t.lower() in text.lower()), "?")
-        commit = f" (commit {sha})" if sha else ""
-        hits.append(f"- `{term}` · {where}:{line}{commit} · {text.strip()[:160]}")
-    return hits
-
-
-def authors(tree: Path, terms: dict[str, list[str]]) -> list[str]:
+def authors(tree: Path) -> list[str]:
     counts: Counter[str] = Counter()
     for path in sorted((tree / ".audit" / "history").glob("*.patch")):
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             if found := COMMIT.match(line):
                 counts.update({found[2], found[3]})
-    lines = []
-    for identity, count in counts.most_common():
-        low = identity.lower()
-        kind = next((k for k, ts in terms.items() if any(t.lower() in low for t in ts)), None)
-        kind = kind or ("noreply" if "noreply" in low else "unlisted: judge it")
-        lines.append(f"- {identity} · {count} · {kind}")
-    return lines
+    return [
+        f"- {identity} · {count}" + (" · noreply" if "noreply" in identity.lower() else "")
+        for identity, count in counts.most_common()
+    ]
 
 
 # --- 8. Context -------------------------------------------------------------------------
@@ -493,13 +443,6 @@ def prepare(args: argparse.Namespace) -> int:
         )
         secret["where"] = f"{where}:{secret['line']}" + (f" (commit {sha})" if sha else "")
 
-    default = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    watch_path = Path(args.watchlist) if args.watchlist else default / "dtb" / "security-audit.md"
-    if not watch_path.is_file():
-        not_run.append(f"watchlist: {watch_path} not found; only the git identity was searched")
-    terms = watchlist(watch_path, repo)
-    hits = {name: search(ts, work / f"{name}.terms", tree, commits) for name, ts in terms.items()}
-
     audit_files = sorted(p for p in audit.rglob("*") if p.is_file())
     held = [f"- {p.relative_to(tree).as_posix()}: {p.stat().st_size} bytes" for p in audit_files]
     scope = (
@@ -552,14 +495,8 @@ def prepare(args: argparse.Namespace) -> int:
                 "## Secrets redacted (masked)",
                 *listing([f"- {s['rule']} · {s['where']} · `{s['mask']}`" for s in secrets]),
                 "",
-                "## Watchlist hits: user (P0)",
-                *listing(hits["user"]),
-                "",
-                "## Watchlist hits: agents (P1)",
-                *listing(hits["agents"]),
-                "",
                 "## Commit authors and committers",
-                *listing(authors(tree, terms)),
+                *listing(authors(tree)),
                 "",
                 "## Protections and open alerts",
                 *guards,
@@ -568,9 +505,7 @@ def prepare(args: argparse.Namespace) -> int:
         ),
         encoding="utf-8",
     )
-    print(f"{work / 'local.md'}\n{scope}\n{len(secrets)} secrets redacted · "
-          f"{len(hits['user'])} user hits · {len(hits['agents'])} agent hits · "
-          f"{len(not_run)} not run")  # fmt: skip
+    print(f"{work / 'local.md'}\n{scope}\n{len(secrets)} secrets redacted · {len(not_run)} not run")
     return 0
 
 
@@ -592,7 +527,6 @@ def main() -> int:
     prepare_parser.add_argument("--repo", required=True, help="The audited repository.")
     prepare_parser.add_argument("--work", required=True, help="An empty scratch folder.")
     prepare_parser.add_argument("--no-github", action="store_true")
-    prepare_parser.add_argument("--watchlist", help="Default: the dtb security-audit watchlist.")
     clean_parser = commands.add_parser("clean")
     clean_parser.add_argument("--repo", required=True)
     clean_parser.add_argument("--work", required=True)
