@@ -1,18 +1,18 @@
-"""Mask the secrets of a gitleaks report, and take them out of a disposable worktree.
+"""Take the secrets out of a disposable worktree before anything outside the machine reads it.
 
 Usage:
-    redact.py --report RAW.json --out MASKED.json [--tree TREE]
+    redact.py --tree TREE --out MASKED.json [--report RAW.json]
 
-RAW.json is a gitleaks report written without --redact, so it holds the secrets. This script
-writes MASKED.json, where each secret reads as its first 4 characters, an ellipsis and its
-length (`ghp_…(40)`), and then deletes RAW.json, so no file of the audit keeps a secret.
+Every match of the key shapes below, in every text file of TREE (history and GitHub texts in
+`.audit/` included), is replaced there by REDACTED: credentials inside a URL, a value assigned
+to a secret-named key, GitHub, Slack, AWS, Stripe and `sk-` keys, private key blocks. Redacting
+a placeholder too costs nothing; sending a real secret costs the account. TREE must be a
+disposable worktree: its files are rewritten.
 
-With --tree, every secret is replaced by REDACTED in the files of TREE before the external
-auditors read it: those gitleaks found, and every match of the key shapes below, which catch
-what gitleaks misses (a password inside a connection URL, an assignment to a secret-named
-key). Redacting a placeholder too costs nothing; sending a real secret costs the account.
-TREE must be a disposable worktree: its files are rewritten. The shape matches join the
-masked report with a `shape:` rule. It prints one line per secret: rule, file:line, commit, mask.
+MASKED.json lists each secret as its first 4 characters, an ellipsis and its length
+(`ghp_…(40)`), with its rule, file and line, so no file of the audit keeps a secret. With
+--report, the findings of a scanner that writes gitleaks' JSON without --redact are redacted
+too, and RAW.json is deleted. It prints one line per secret: rule, file:line, commit, mask.
 """
 
 import argparse
@@ -123,33 +123,31 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--report", required=True, help="gitleaks JSON, written without --redact")
-    parser.add_argument("--out", required=True, help="Where to write the masked report.")
-    parser.add_argument("--tree", help="Disposable worktree to take the secrets out of.")
+    parser.add_argument("--tree", required=True, help="Disposable worktree to redact.")
+    parser.add_argument("--out", required=True, help="Where to write the masked findings.")
+    parser.add_argument("--report", help="A scanner's JSON in gitleaks' format, unredacted.")
     args = parser.parse_args()
 
-    raw = Path(args.report)
-    findings = json.loads(raw.read_text(encoding="utf-8") or "[]") if raw.exists() else []
-    files = 0
-    if args.tree:
-        tree = Path(args.tree).resolve()
-        for finding in findings:  # gitleaks may report paths relative to where it ran
-            path = inside(tree, finding.get("File") or "")
-            finding["File"] = str(path) if path else finding.get("File")
-        seen = known(findings)
-        findings += [f for f in shapes(tree) if (f["File"], f["Secret"]) not in seen]
-        files = redact(tree, findings)
+    raw = Path(args.report) if args.report else None
+    findings = json.loads(raw.read_text(encoding="utf-8") or "[]") if raw and raw.exists() else []
+    tree = Path(args.tree).resolve()
+    for finding in findings:  # a scanner may report paths relative to where it ran
+        path = inside(tree, finding.get("File") or "")
+        finding["File"] = str(path) if path else finding.get("File")
+    seen = known(findings)
+    findings += [f for f in shapes(tree) if (f["File"], f["Secret"]) not in seen]
+    files = redact(tree, findings)
     report = [masked(f) for f in findings]
     Path(args.out).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    raw.unlink(missing_ok=True)
+    if raw:
+        raw.unlink(missing_ok=True)
 
     for finding in report:
         print(
             f"{finding.get('RuleID')}\t{finding.get('File')}:{finding.get('StartLine')}"
             f"\t{finding.get('Commit', '')[:10]}\t{finding['Secret']}"
         )
-    if args.tree:
-        print(f"{files} files redacted in {args.tree}", file=sys.stderr)
+    print(f"{files} files redacted in {args.tree}", file=sys.stderr)
     return 0
 
 
