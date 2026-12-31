@@ -8,6 +8,7 @@ The `dtb` Claude Code plugin: the skills I use to code, in any project.
 - `dtb:code-refactoring`: refactoring without changing behavior, tests first and in small steps, toward `.dtb/CODESTYLE.md`; needs `/dtb:init` first.
 - `dtb:code-review`: reviews a PR, a branch or the local diff against `.dtb/`, alone or with reviewers on other models, and posts only after your ok.
 - `dtb:code-review-reply`: works through the review a PR received, checks each comment in the code, fixes what holds on the PR's branch and replies to every thread, after your ok.
+- `dtb:clean`: cleans the checkout after the work is merged: local branches whose PR was merged, their worktrees, stale remote refs and tool caches; asks before anything that might hold work.
 
 ## Install
 
@@ -31,7 +32,7 @@ OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `s
 }
 ```
 
-- **Names:** there is no `dtb:` prefix. Mention the skill in the prompt: `@init`, `@sync`, `@code-review 123`. Only `git` loads on its own; the others run when you call them.
+- **Names:** there is no `dtb:` prefix. Mention the skill in the prompt: `@init`, `@sync`, `@code-review 123`. Only `git` and `clean` load on their own; the others run when you call them.
 - **Paths:** OpenCode doesn't fill in `${CLAUDE_SKILL_DIR}`, which some skills use; it means the folder of that skill's `SKILL.md`. If the agent can't find a file, tell it so.
 - **Update:** `/plugin marketplace update dtb` in Claude Code.
 
