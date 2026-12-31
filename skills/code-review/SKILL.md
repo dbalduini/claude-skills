@@ -55,7 +55,7 @@ No reviewer flag: the orchestrator reviews alone. Each flag adds one reviewer, a
 
 ## Procedure
 
-Set once: `mkdir -p ~/.dtb/tmp && work=$(mktemp -d ~/.dtb/tmp/code-review.XXXXXX)`.
+Set once: `mkdir -p ~/.dtb/skills/code-review && work=$(mktemp -d ~/.dtb/skills/code-review/work.XXXXXX)`.
 
 1. **Fetch the change.** For a PR: `gh pr view <n> --json number,title,body,author,baseRefName,headRefName,headRefOid,files,url`, `gh pr diff <n> > $work/change.diff`, `gh pr checks <n>`. If GraphQL is blocked, REST: `gh api repos/{o}/{r}/pulls/{n}`, `.../files`, and the diff with `-H 'Accept: application/vnd.github.v3.diff'`. Without `gh` authenticated, review the local diff and say nothing was posted, and why.
 2. **Worktree:** `git fetch -q origin && git worktree add -q $work/tree <head>`.

@@ -39,7 +39,7 @@ OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `s
 
 ## Files outside the repository
 
-The skills write only under `~/.dtb/`: working folders in `~/.dtb/tmp/<skill>.XXXXXX`, removed when the run ends, and security reports in `~/.dtb/security-audit/<repository>/`, kept.
+The skills write only under `~/.dtb/`: one folder per skill, `~/.dtb/skills/<skill>/`, holding its working folders (`work.XXXXXX`, removed when the run ends) and what it keeps (security reports in `~/.dtb/skills/security-audit/<repository>/`).
 
 ## References
 
