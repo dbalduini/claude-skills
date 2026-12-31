@@ -55,7 +55,7 @@ Each writes `$work/auditors/<name>.json`: `status` (`ok`, `no-json`, `error`), `
 
 ## Procedure
 
-1. **Prepare:** `work=$(mktemp -d)`, then
+1. **Prepare:** `mkdir -p ~/.dtb/skills/security-audit && work=$(mktemp -d ~/.dtb/skills/security-audit/work.XXXXXX)`, then
 
    ```sh
    uv run --no-project --python 3.14 python ${CLAUDE_SKILL_DIR}/scripts/audit.py prepare --repo <repo> --work $work [--no-github]
@@ -71,5 +71,5 @@ Each writes `$work/auditors/<name>.json`: `status` (`ok`, `no-json`, `error`), `
    - the principles in `$work/context.md`, and authorization on the server against the resource, checks that fail closed, least privilege (CI `permissions`, tokens);
    - CI workflows for P2; `.gitignore`, lockfiles, action pinning, runtime versions for P3; the open alerts in `local.md`, checked like any finding.
 4. **Check and consolidate.** Every finding, the script's, yours or an auditor's, is checked: open the line, decide whether the value is real or a placeholder, in the tree, only in history, or both, and whether the code reaches a dependency alert. What doesn't hold goes to *Discarded* with the reason. Findings on the same line and problem merge into one row with everyone who found it; agreement raises confidence but never replaces the check. Final P and confidence are yours.
-5. **Report and stop.** Write it following [`references/report.md`](references/report.md), and save it to `--out <file>` (inside a Git checkout only if `git check-ignore -q <file>` passes; otherwise refuse and say so) or to `${XDG_STATE_HOME:-$HOME/.local/state}/dtb/security-audit/<repository>/<YYYY-MM-DD>-<short sha>.md`. In chat: the verdict line, *Rotate now*, the findings table and the path. The user flips DO/WON'T or edits; update the report to match.
+5. **Report and stop.** Write it following [`references/report.md`](references/report.md), and save it to `--out <file>` (inside a Git checkout only if `git check-ignore -q <file>` passes; otherwise refuse and say so) or to `~/.dtb/skills/security-audit/<repository>/<YYYY-MM-DD>-<short sha>.md`. In chat: the verdict line, *Rotate now*, the findings table and the path. The user flips DO/WON'T or edits; update the report to match.
 6. **Act and clean up.** Only the DO rows, after the ok: a branch and a PR (following `dtb:git`) that take the leaks out of the tree and close the gaps; for each real secret, tell the user to rotate it, and for a leak in history, that only a rewrite and a force-push remove it, their call. Then `uv run --no-project --python 3.14 python ${CLAUDE_SKILL_DIR}/scripts/audit.py clean --repo <repo> --work $work`, which shows the checkout unchanged. The report stays.

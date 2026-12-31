@@ -37,6 +37,10 @@ OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `s
 - **Paths:** OpenCode doesn't fill in `${CLAUDE_SKILL_DIR}`, which some skills use; it means the folder of that skill's `SKILL.md`. If the agent can't find a file, tell it so.
 - **Update:** `/plugin marketplace update dtb` in Claude Code.
 
+## Files outside the repository
+
+The skills write only under `~/.dtb/`: one folder per skill, `~/.dtb/skills/<skill>/`, holding its working folders (`work.XXXXXX`, removed when the run ends) and what it keeps (security reports in `~/.dtb/skills/security-audit/<repository>/`).
+
 ## References
 
 The style presets (`presets/codestyle/`) build on:

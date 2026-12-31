@@ -21,7 +21,7 @@ Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, c
 
 ## Procedure
 
-Set once: `work=$(mktemp -d)`.
+Set once: `mkdir -p ~/.dtb/skills/code-review-reply && work=$(mktemp -d ~/.dtb/skills/code-review-reply/work.XXXXXX)`.
 
 1. **Fetch** the PR, its diff and all feedback (`references/github.md`): inline threads, review summaries, PR comments.
    - **Left out, with a count each:** resolved threads, outdated threads, and threads whose last word is already a reply from this skill.
