@@ -20,9 +20,9 @@ Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/voice.md` before writing 
 - **The report never goes into the audited repository,** where it would publish what it found (step 10).
 - Never rewrite history, force-push or rotate a credential yourself: those are the user's, and the report says which.
 - Never say a check passed when it didn't run: `NOT RUN: <reason>`, in the report's *Not run*.
-- **Only `git`, `gh`, `rg` and `uv`,** the plugin's usual tools. Scanners that need installing (gitleaks, osv-scanner, zizmor, semgrep) run in the repository's CI, from `presets/github/`; the audit reads their alerts.
+- **Only `git`, `gh`, `rg` and `uv`,** the plugin's usual tools. Scanners that need installing (gitleaks, osv-scanner, zizmor, semgrep) belong in the repository's CI; the audit reads their alerts.
 - Work in a disposable worktree at `HEAD`, so only tracked files are audited and the user's checkout doesn't change; what the repository published beyond them (history, GitHub texts) is collected into its `.audit/`.
-- **Don't trust the user, or any input:** the first principle the audit holds the code to (the *Security* section of `presets/codestyle/principles.md`).
+- **Don't trust input:** the first principle the audit holds the code to (the *Security* section of `presets/codestyle/principles.md`).
 
 ## Priority
 
@@ -105,7 +105,7 @@ Set once: `work=$(mktemp -d)` and `repo=<the audited repository's root>`. Write 
 
    It catches the common shapes (credentials in a URL, a value assigned to a secret-named key, GitHub, Slack, AWS, Stripe and `sk-` keys, private key blocks); the repository's gitleaks job covers the rest. A secret you spot later in another shape: redact it by hand in `$work/tree` before step 6. A hit in `.audit/history/` belongs to the nearest `commit` line above it.
 4. **Watchlist:** the terms under `## User` to `$work/user.terms` and under `## Agents` to `$work/agents.terms`, one per line, without headings or blanks (never in the context file). For each: `rg -n -i -w -F --hidden -g '!.git' -f <terms> $work/tree` (agent files live in hidden folders; `.audit/` holds the history and the GitHub texts). Then the authors and committers, `rg -N -I -o '^commit \S+ (.*) \S+$' -r '$1' $work/tree/.audit/history | sort | uniq -c`, matched against both: a personal email in commits is a P0, an agent's or a bot's (not a `noreply`) a P1, even when it isn't listed.
-5. **Protections** (GitHub, unless `--no-github`): which of the security workflow's jobs and Dependabot the repository has (`.github/workflows/`, `.github/dependabot.yml`; missing is P3, and the fix copies them from `presets/github/`); `gh api repos/<o>/<r> --jq .security_and_analysis`; and the open alerts, never their secret values:
+5. **Protections** (GitHub, unless `--no-github`): whether CI scans secrets over the whole history (gitleaks), dependencies (osv-scanner), workflows (zizmor) and code (semgrep), and whether Dependabot keeps dependencies and actions current (`.github/workflows/`, `.github/dependabot.yml`): each missing is a P3; `gh api repos/<o>/<r> --jq .security_and_analysis`; and the open alerts, never their secret values:
 
    ```sh
    gh api --paginate 'repos/<o>/<r>/dependabot/alerts?state=open' \
@@ -129,5 +129,5 @@ Set once: `work=$(mktemp -d)` and `repo=<the audited repository's root>`. Write 
 9. **Write the report** following [`references/report.md`](references/report.md), every section, in its order.
 10. **Save it outside the repository:** `--out <file>`, or by default `${XDG_STATE_HOME:-$HOME/.local/state}/dtb/security-audit/<repository>/<YYYY-MM-DD>-<short sha>.md`. An `--out` inside a Git checkout must be ignored there (`git check-ignore -q <file>`); otherwise refuse it, use the default, and say so.
 11. **Show and stop.** In chat: the verdict line, *Rotate now*, the findings table and the report's path. The user flips DO/WON'T, edits text, or says `skip <row> — <reason>`; update the report to match.
-12. **Act** only on the DO rows, after the ok: a branch and a PR (following `dtb:git`) that take the leaks out of the tree and close the gaps (`.gitignore`, a placeholder, an environment variable, the workflow and `dependabot.yml` from `presets/github/`). For each real secret, tell the user to rotate it; for a leak in history, say that only a rewrite and a force-push take it out, and that it's their call.
+12. **Act** only on the DO rows, after the ok: a branch and a PR (following `dtb:git`) that take the leaks out of the tree and close the gaps (`.gitignore`, a placeholder, an environment variable, the missing CI scans and `dependabot.yml`). For each real secret, tell the user to rotate it; for a leak in history, say that only a rewrite and a force-push take it out, and that it's their call.
 13. **Clean up:** `git -C $repo worktree remove --force $work/tree && rm -rf $work`; `git status --short` shows the checkout unchanged. The report stays.

@@ -37,10 +37,6 @@ OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `s
 - **Paths:** OpenCode doesn't fill in `${CLAUDE_SKILL_DIR}`, which some skills use; it means the folder of that skill's `SKILL.md`. If the agent can't find a file, tell it so.
 - **Update:** `/plugin marketplace update dtb` in Claude Code.
 
-## GitHub presets
-
-`presets/github/` holds files to copy into any repository's `.github/`: `workflows/security.yml` (secrets in the whole history with gitleaks, dependency CVEs with osv-scanner, workflows with zizmor, code with semgrep; every action pinned by SHA) and `dependabot.yml` (weekly grouped updates, the actions included). `dtb:security-audit` reads their alerts and offers them where they are missing.
-
 ## References
 
 The style presets (`presets/codestyle/`) build on:

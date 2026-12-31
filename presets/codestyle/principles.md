@@ -68,10 +68,7 @@ Tests are a tool, not a goal. A test that earns its place stays.
 
 ## Security
 
-- **Don't trust the user, or any input.** A request, a CLI argument, a file, a header, an environment variable, a webhook, a queue message, another service's response and a model's output are all input. Validate everything at the boundary (type, shape, size, range), by allowlist. Never interpolate it into a shell command, SQL, a path, a template, a regex, or a CI workflow; pass it as a parameter. Validation on the client is convenience, not security.
-- **Authorize on the server, every time.** Check who asks and what they may touch on each request, against the resource itself, not an id or a role the client sent.
-- **Encode output for where it goes:** HTML, SQL, shell, a URL, a header, a log line. Errors that leave the process carry no stack trace, path, query, internal id or version.
-- **Fail closed.** An error or a timeout in an authentication, permission or validation check denies. Secure by default: a new flag, endpoint or permission starts off.
+- **Don't trust input.** Validate everything at the boundary (type, shape, size, range). Never interpolate it into a shell command, SQL, or a CI workflow.
 - **No secret anywhere** outside an environment variable named by config. It leaks through:
   - code, config, tests, and commit messages;
   - logs, error messages, and output;
@@ -80,4 +77,3 @@ Tests are a tool, not a goal. A test that earns its place stays.
   Redact in the logger; scan with `gitleaks` before committing and in CI; rotate a leaked secret, don't just delete it.
 - **Personal data (PI/PII) with extra care.** Keep only what is needed. Never in logs, errors, fixtures, or commit messages; masked in output; never shared with a third party the task doesn't need.
 - **Least privilege.** No permission wider than the task.
-- **Dependencies are code you run.** Versions locked in a lockfile, scanned for CVEs (`osv-scanner`) in CI, updated on a schedule; CI actions pinned by commit SHA. Fewer is safer.

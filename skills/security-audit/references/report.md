@@ -43,7 +43,7 @@ Every audit ends in one Markdown file with exactly these sections, in this order
 
 | Check | State |
 | --- | --- |
-| Security workflow (`presets/github/workflows/security.yml` or equivalent) | <yes / no / partial: which jobs> |
+| CI scans: secrets, dependencies, workflows, code | <yes / no / partial: which> |
 | Dependabot (`.github/dependabot.yml`) | <yes / no / ecosystems missing> |
 | Secret scanning, push protection | <on / off / unknown> |
 | Open alerts | Dependabot <n> · code scanning <n> · secret scanning <n> |
