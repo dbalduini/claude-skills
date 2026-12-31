@@ -1,0 +1,20 @@
+{
+  "name": "dtb",
+  "interface": {
+    "displayName": "DTB"
+  },
+  "plugins": [
+    {
+      "name": "dtb",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

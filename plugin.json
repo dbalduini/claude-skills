@@ -1,0 +1,9 @@
+{
+  "name": "dtb",
+  "version": "0.5.0",
+  "description": "Git conventions, project documentation, refactoring and pull request reviews.",
+  "author": {
+    "name": "Diego Balduini"
+  },
+  "repository": "https://github.com/dbalduini/claude-skills"
+}

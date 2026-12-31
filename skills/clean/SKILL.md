@@ -1,6 +1,6 @@
 ---
 name: clean
-description: Clean up a checkout after its work is merged: local branches whose PR was merged, stale branches here and on origin, their worktrees, stale remote refs and tool caches. Asks before anything that might hold work. Use when the user asks to clean up the repository, its branches, worktrees or caches, or runs /dtb:clean.
+description: Clean up a checkout after its work is merged, including local branches whose PR was merged, stale branches here and on origin, their worktrees, stale remote refs and tool caches. Asks before anything that might hold work. Use when the user asks to clean up the repository, its branches, worktrees or caches, or runs /dtb:clean.
 ---
 
 # clean

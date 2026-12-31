@@ -1,0 +1,24 @@
+name: Codex Cloud snapshot
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test a standalone checkout
+        run: |
+          target=$(mktemp -d)
+          git init -q "$target"
+          python3 scripts/export-codex.py "$target"
+          cd "$target/.agents/skills/dtb"
+          test "$(find skills -name SKILL.md | wc -l)" -eq 7
+          test "$(find skills -name openai.yaml | wc -l)" -eq 5
+          test -s shared/tools.md
+          test -s presets/codestyle/principles.md
+          python3 skills/code-review/scripts/reviewers.py --help
+          printf 'diff --git a/test b/test\n--- a/test\n+++ b/test\n@@ -1 +1 @@\n-old\n+new\n' > "$target/change.diff"
+          python3 skills/code-review/scripts/diff_lines.py annotate "$target/change.diff" | grep new

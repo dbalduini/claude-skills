@@ -7,6 +7,10 @@ disable-model-invocation: true
 
 # code-review
 
+In Codex, resolve this SKILL.md to its real path first. Substitute its absolute
+parent directory for `${CLAUDE_SKILL_DIR}` throughout this skill and its references
+before running commands. Quote paths. Keep the target checkout as the working directory.
+
 The session is the **orchestrator**: it reviews, or has a team review, checks every finding in the code, shows one table and stops. Nothing is posted before the user's ok.
 
 Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, confidence, gate, DO/WON'T, pre-existing) and `shared/voice.md` (how a comment reads) before the table.
@@ -30,6 +34,8 @@ Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, c
 `--no-post` stops at the table. `--no-clean` skips the P3 pass.
 
 ## Reviewers
+
+In Codex, use the installed Python 3.12+ interpreter directly in place of `uv run --no-project --python 3.14 python` when available. The scripts use the standard library. If an optional reviewer lacks credentials, a client or network access, report it and ask before changing reviewers.
 
 No reviewer flag: the orchestrator reviews alone. Each flag adds one reviewer, and flags combine (`--opus --glm`). With flags, the orchestrator doesn't review too: it checks and consolidates.
 

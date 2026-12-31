@@ -1,6 +1,6 @@
 # claude-skills
 
-The `dtb` Claude Code plugin: the skills I use to code, in any project.
+The `dtb` plugin for Claude Code, Codex and OpenCode: the skills I use to code, in any project.
 
 - `dtb:git`: Git conventions (Conventional Commits, a branch and a PR per session, immutable tags).
 - `dtb:init`: builds a repository's `.dtb/` folder (glossary, domain, architecture and code style, on top of the presets in `presets/codestyle/`).
@@ -11,6 +11,45 @@ The `dtb` Claude Code plugin: the skills I use to code, in any project.
 - `dtb:clean`: cleans the checkout after the work is merged: local branches whose PR was merged, their worktrees, stale remote refs and tool caches; asks before anything that might hold work.
 
 ## Install
+
+### Codex Cloud
+
+When working on this repository, Codex discovers the seven skills through
+`.agents/skills`, a relative link to the tracked `skills/` directory.
+
+For **another project**, run this once from the target checkout (Python 3.9+).
+A teammate or a cloud setup with GitHub access can do this too.
+
+```sh
+src=$(mktemp -d)
+git clone --depth 1 https://github.com/dbalduini/claude-skills.git "$src/dtb"
+python3 "$src/dtb/scripts/export-codex.py" "$PWD"
+git add .agents/skills/dtb
+```
+
+Review and commit the staged snapshot on the branch used by your cloud task.
+Open a new [Codex Cloud task](https://learn.chatgpt.com/docs/environments/cloud-environments)
+with that project and ask: `Use $dtb:code-review --no-post to review the local diff.`
+The snapshot includes the presets, shared instructions and scripts. It needs
+no local marketplace, setup download or running laptop. To upgrade, move the
+old snapshot aside, repeat the export and review the diff. The exporter reads
+the source checkout's HEAD, records it in REVISION and refuses to overwrite files.
+
+Use Python 3.12+ for the review helpers. PR operations need authenticated GitHub
+access. Optional external reviewers also need network access and their own
+credentials. Keep credentials out of the snapshot.
+
+### Codex CLI
+
+For personal use across local projects:
+
+```sh
+codex plugin marketplace add dbalduini/claude-skills
+codex plugin add dtb@dtb
+```
+
+Choose one installation per project to avoid duplicate entries. A personal
+installation does not sync to Cloud.
 
 ### Claude Code
 

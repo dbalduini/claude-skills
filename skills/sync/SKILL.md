@@ -7,6 +7,10 @@ disable-model-invocation: true
 
 # sync
 
+In Codex, resolve this SKILL.md to its real path first. Substitute its absolute
+parent directory for `${CLAUDE_SKILL_DIR}` throughout this skill and its references
+before running commands. Quote paths. Keep the target checkout as the working directory.
+
 `init` creates `.dtb/`, the other skills read it, `code-review` points out what it missed, and `sync` learns: it turns what came into the repository since `.dtb/` last changed into proposed edits, each with its evidence. **Nothing goes into `.dtb/` without the user's approval**, and nothing outside `.dtb/` changes.
 
 The plugin root is `${CLAUDE_SKILL_DIR}/../..`. Read the presets, `shared/tools.md` and `skills/init/references/files.md` (what goes in each file, the format, how `CODESTYLE.md` is assembled) from there, every time: never from a copy in another repository, which may be stale. The `gh` commands are in [`references/github.md`](references/github.md).

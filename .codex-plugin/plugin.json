@@ -1,0 +1,19 @@
+{
+  "name": "dtb",
+  "version": "0.5.0",
+  "description": "Git conventions, project documentation, refactoring and pull request reviews.",
+  "author": {
+    "name": "Diego Balduini"
+  },
+  "repository": "https://github.com/dbalduini/claude-skills",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "DTB",
+    "shortDescription": "Git conventions, project documentation, refactoring and pull request reviews.",
+    "category": "Productivity",
+    "developerName": "Diego Balduini",
+    "defaultPrompt": [
+      "Review the local diff without posting comments."
+    ]
+  }
+}

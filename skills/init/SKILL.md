@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 # init
 
+In Codex, resolve this SKILL.md to its real path first. Substitute its absolute
+parent directory for `${CLAUDE_SKILL_DIR}` throughout this skill and its references
+before running commands. Quote paths. Keep the target checkout as the working directory.
+
 Creates `.dtb/` in the current repository: four files that the other `dtb` skills read instead of re-deriving the project every session. **That is all it does.** Everything outside `.dtb/` stays as it is, except a few links appended to `CLAUDE.md`/`AGENTS.md`.
 
 ```

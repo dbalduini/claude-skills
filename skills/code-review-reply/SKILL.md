@@ -7,6 +7,10 @@ disable-model-invocation: true
 
 # code-review-reply
 
+In Codex, resolve this SKILL.md to its real path first. Substitute its absolute
+parent directory for `${CLAUDE_SKILL_DIR}` throughout this skill and its references
+before running commands. Quote paths. Keep the target checkout as the working directory.
+
 The other side of `code-review`: the feedback arrives, and every item ends as DO (fixed, with the commit) or WON'T (declined, with the reason). Nothing is changed or posted before the user's ok.
 
 Plugin root: `${CLAUDE_SKILL_DIR}/../..`. Read `shared/findings.md` (priority, confidence, gate, DO/WON'T, pre-existing) and `shared/voice.md` (how a reply reads) before the table. The `gh` commands are in [`references/github.md`](references/github.md).
