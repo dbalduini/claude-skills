@@ -16,7 +16,8 @@ Look first: `git fetch --prune`, `git branch -vv`, `git worktree list`, `git sta
   - Node: `node_modules/.cache/`, `.eslintcache`, `.turbo/`, `.next/cache/`, `.parcel-cache/`
   - Java, Scala: `.gradle/`, `.scala-build/`
   - C, C++: `.cache/clangd/`, `.ccache/`
-  - Rust: none apart from `target/`, a build output (ask). Go: none in the repo; never `go clean -cache` or `-modcache`, which empty them for every project.
+  - Rust: none apart from `target/`, a build output (ask)
+  - Go: none in the repo; never `go clean -cache` or `-modcache`, which empty them for every project
 
 **Ask first:** a branch with no PR or unmerged commits, a worktree with changes, stashes, build outputs (`target/`, `build/`, `dist/`, `out/`, `cmake-build-*/`) and IDE indexes (`.bsp/`, `.bloop/`, `.metals/`): costly to rebuild, and a build may be what someone is about to ship.
 
