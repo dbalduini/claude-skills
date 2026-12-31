@@ -32,7 +32,7 @@ OpenCode reads the same `SKILL.md` files. Point `skills` at this repository's `s
 }
 ```
 
-- **Names:** there is no `dtb:` prefix. Mention the skill in the prompt: `@init`, `@sync`, `@code-review 123`. Only `git` loads on its own; the others run when you call them.
+- **Names:** there is no `dtb:` prefix. Mention the skill in the prompt: `@init`, `@sync`, `@code-review 123`. Only `git` and `clean` load on their own; the others run when you call them.
 - **Paths:** OpenCode doesn't fill in `${CLAUDE_SKILL_DIR}`, which some skills use; it means the folder of that skill's `SKILL.md`. If the agent can't find a file, tell it so.
 - **Update:** `/plugin marketplace update dtb` in Claude Code.
 
