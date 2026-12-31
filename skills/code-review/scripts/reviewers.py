@@ -1,7 +1,8 @@
 """Run independent PR reviewers on other models, in parallel, read-only.
 
 Usage:
-    reviewers.py run --root TREE --diff DIFF --context CONTEXT --out DIR [--model SPEC ...]
+    reviewers.py run --root TREE [--diff DIFF] --context CONTEXT --out DIR [--model SPEC ...]
+                     [--prompt PROMPT] [--turns N] [--seconds N]
     reviewers.py models [--model SPEC ...]
 
 A model SPEC is `openrouter:<id>` or `opencode:<provider>/<id>`.
@@ -17,8 +18,9 @@ OpenCode can reach, such as the Astra through the ChatGPT login. The `reviewer` 
 allows only read, grep and glob. It lives in this skill's `opencode/`, which the script
 hands to OpenCode as OPENCODE_CONFIG_DIR, so TREE may be any repository.
 
-Every reviewer gets the same instructions (`../references/reviewer-prompt.md`), the PR context and the
-diff, works without seeing the others, and ends with a JSON block. `run` writes
+Every reviewer gets the same instructions (`../references/reviewer-prompt.md`, or --prompt), the
+context and the diff (when given), works without seeing the others, and ends with a JSON block.
+Other skills reuse it with their own prompt: `security-audit` runs its auditors without a diff. `run` writes
 `DIR/<name>.json` per reviewer and prints one summary line each. `models` checks that the
 ids exist.
 """
@@ -66,7 +68,19 @@ OPENCODE_ENV = (
     "XDG_DATA_HOME",
 )
 SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".ruff_cache", ".pytest_cache"}
-SECRET_NAMES = ("*.env", "*.env.*", ".env", "*.pem", "*.key", "id_rsa*")
+SECRET_NAMES = (
+    "*.env",
+    "*.env.*",
+    ".env",
+    "*.pem",
+    "*.key",
+    "id_rsa*",
+    "*.p12",
+    "*.pfx",
+    "*.jks",
+    "*.keystore",
+    "credentials*.json",
+)
 
 TOOLS = [
     {
@@ -297,18 +311,21 @@ def post(path: str, payload: dict, key: str) -> dict:
     raise AssertionError("unreachable")
 
 
-def run_openrouter(spec: Spec, instructions: str, message: str, sandbox: Sandbox, key: str) -> dict:
+def run_openrouter(
+    spec: Spec, instructions: str, message: str, sandbox: Sandbox, key: str, limits: tuple[int, int]
+) -> dict:
+    max_turns, budget_seconds = limits
     messages = [{"role": "system", "content": instructions}, {"role": "user", "content": message}]
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0}
     tool_calls = 0
     started = time.monotonic()
-    for turn in range(1, MAX_TURNS + 2):
-        last = turn > MAX_TURNS or time.monotonic() - started > BUDGET_SECONDS
+    for turn in range(1, max_turns + 2):
+        last = turn > max_turns or time.monotonic() - started > budget_seconds
         if last:
             messages.append(
                 {
                     "role": "user",
-                    "content": "No more tools. Deliver the review now, with the JSON block.",
+                    "content": "No more tools. Deliver now, with the JSON block.",
                 }
             )
         payload = {"model": spec.model, "messages": messages, "usage": {"include": True}}
@@ -345,7 +362,10 @@ def opencode_env() -> dict[str, str]:
     return kept | {"OPENCODE_CONFIG_DIR": str(OPENCODE_DIR)}
 
 
-def run_opencode(spec: Spec, instructions: str, message: str, root: Path, diff: Path) -> dict:
+def run_opencode(
+    spec: Spec, instructions: str, message: str, root: Path, diff: Path | None
+) -> dict:
+    attached = ["-f", str(diff)] if diff else []
     process = subprocess.run(
         [
             "opencode",
@@ -356,8 +376,7 @@ def run_opencode(spec: Spec, instructions: str, message: str, root: Path, diff: 
             "reviewer",
             "--model",
             spec.model,
-            "-f",
-            str(diff),
+            *attached,
             instructions + "\n\n---\n\n" + message,
         ],
         cwd=root,
@@ -398,19 +417,24 @@ def parse_review(text: str) -> dict | None:
 
 
 def review_one(spec: Spec, args: argparse.Namespace, key: str | None) -> dict:
-    instructions = PROMPT.read_text(encoding="utf-8")
+    instructions = Path(args.prompt).read_text(encoding="utf-8")
     context = Path(args.context).read_text(encoding="utf-8")
+    diff = Path(args.diff) if args.diff else None
     started = time.monotonic()
     result = {"model": spec.model, "backend": spec.backend, "name": spec.name}
     try:
         if spec.backend == "openrouter":
-            diff = Path(args.diff).read_text(encoding="utf-8", errors="replace")
-            message = f"{context}\n\n## The diff\n\n```diff\n{diff}\n```"
+            message = context
+            if diff:
+                text = diff.read_text(encoding="utf-8", errors="replace")
+                message += f"\n\n## The diff\n\n```diff\n{text}\n```"
             assert key is not None
-            result |= run_openrouter(spec, instructions, message, Sandbox(Path(args.root)), key)
+            sandbox = Sandbox(Path(args.root))
+            limits = (args.turns, args.seconds)
+            result |= run_openrouter(spec, instructions, message, sandbox, key, limits)
         else:
-            message = f"{context}\n\nThe diff is in the attached file."
-            result |= run_opencode(spec, instructions, message, Path(args.root), Path(args.diff))
+            message = context + ("\n\nThe diff is in the attached file." if diff else "")
+            result |= run_opencode(spec, instructions, message, Path(args.root), diff)
         review = parse_review(result["text"])
         result["status"] = "ok" if review else "no-json"
         result["review"] = review
@@ -468,8 +492,11 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run_parser = commands.add_parser("run")
     run_parser.add_argument("--root", required=True, help="Worktree of the change's branch.")
-    run_parser.add_argument("--diff", required=True)
-    run_parser.add_argument("--context", required=True, help="Markdown with what the change does.")
+    run_parser.add_argument("--diff", help="The change; left out for a whole-repository pass.")
+    run_parser.add_argument("--context", required=True, help="Markdown with what to look at.")
+    run_parser.add_argument("--prompt", default=str(PROMPT), help="The reviewers' instructions.")
+    run_parser.add_argument("--turns", type=int, default=MAX_TURNS, help="Tool rounds per model.")
+    run_parser.add_argument("--seconds", type=int, default=BUDGET_SECONDS, help="Time per model.")
     run_parser.add_argument("--out", required=True)
     run_parser.add_argument("--model", action="append")
     models_parser = commands.add_parser("models")
