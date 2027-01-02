@@ -67,7 +67,7 @@ Set once: `mkdir -p ~/.dtb/skills/code-review && work=$(mktemp -d ~/.dtb/skills/
    - **Touches:** files, modules, contracts, other repositories.
    - **Says vs does:** `ok`, or the gap, which is itself a finding.
 
-   Then, for the reviewers, the docs: a subagent gets the docs folder's path and reads it; an external reviewer only reads inside the worktree, so append `CODESTYLE.md`, the presets it names, `ARCHITECTURE.md`, `DOMAIN.md` and `DIVERGENCES.md` to `$work/context.md` under `# The repository's rules`. They are sent with the diff, and *Integrations* names the neighboring repositories: leave that section out when the user asked to keep other repositories' names private.
+   Then, for the reviewers, the docs: a subagent gets the docs folder's path and reads it; an external reviewer only reads inside the worktree, so append `CODESTYLE.md`, the presets it names, `ARCHITECTURE.md`, `DOMAIN.md` and `DIVERGENCES.md` to `$work/context.md` under `# The repository's rules`. They are sent with the diff, so cut `ARCHITECTURE.md` at *Integrations* and *Where it runs*, which name other repositories, internal services and deploy targets: those go only when the user asks for them in this review. The table's *Reviewers* line says which doc sections were sent.
 6. **Start the reviewers** (if any flag), in the background, before reviewing.
 7. **Review** (when alone), only what the change does, every finding anchored on a `+` line or a behavior it causes; `git blame` sorts out pre-existing (`shared/findings.md`). Two passes:
    - local bugs: control flow, `None`/end of stream, off-by-one, swallowed errors, resource lifetimes, shared state;
