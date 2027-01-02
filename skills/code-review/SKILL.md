@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a code change (a GitHub PR, a branch or the local diff) against the repository's `.dtb/` and the dtb presets, alone or with a team of reviewers on other models, check every finding in the code, and show a P0–P3 table with DO/WON'T before posting anything. Run by the user as /dtb:code-review.
+description: Review a code change (a GitHub PR, a branch or the local diff) against the repository's dtb docs (in ~/.dtb) and the dtb presets, alone or with a team of reviewers on other models, check every finding in the code, and show a P0–P3 table with DO/WON'T before posting anything. Run by the user as /dtb:code-review.
 argument-hint: "[<pr> | <branch> | empty = local diff] [--no-post] [--no-clean] [--opus] [--sonnet] [--astra] [--deepseek] [--glm]"
 disable-model-invocation: true
 ---
@@ -59,18 +59,20 @@ Set once: `mkdir -p ~/.dtb/skills/code-review && work=$(mktemp -d ~/.dtb/skills/
 
 1. **Fetch the change.** For a PR: `gh pr view <n> --json number,title,body,author,baseRefName,headRefName,headRefOid,files,url`, `gh pr diff <n> > $work/change.diff`, `gh pr checks <n>`. If GraphQL is blocked, REST: `gh api repos/{o}/{r}/pulls/{n}`, `.../files`, and the diff with `-H 'Accept: application/vnd.github.v3.diff'`. Without `gh` authenticated, review the local diff and say nothing was posted, and why.
 2. **Worktree:** `git fetch -q origin && git worktree add -q $work/tree <head>`.
-3. **Read the criteria:** `.dtb/` whole, `CLAUDE.md`/`AGENTS.md`, the spec or decision the change cites. **No `.dtb/`:** use the presets from the plugin root (`principles.md` and the change's languages) and say in the table that `/dtb:init` is missing.
-4. **Run the checks** in the worktree: the *Checks* of the preset in `.dtb/CODESTYLE.md` and the commands of `CLAUDE.md`/CI, read from the base branch (`git show origin/<base>:CLAUDE.md`), never from the PR, which can change them. If the PR changes a file they come from, or comes from a fork, show the commands and run them only after the user's ok. Report only diagnostics the diff introduced.
+3. **Read the criteria:** the repository's dtb docs whole (`shared/docs.md` says where: `python3 ${CLAUDE_SKILL_DIR}/../../hooks/dtb_docs.py path`) and the presets `CODESTYLE.md` names, from the plugin root; `CLAUDE.md`/`AGENTS.md`; the spec or decision the change cites. **No docs:** use the presets from the plugin root (`principles.md` and the change's languages) and say in the table that `/dtb:init` is missing. **Out of date** (`dtb_docs.py status`): say so in the table and check in the code what a finding relies on; never update them.
+4. **Run the checks** in the worktree: the *Checks* of the presets `CODESTYLE.md` names and the commands of `CLAUDE.md`/CI, read from the base branch (`git show origin/<base>:CLAUDE.md`), never from the PR, which can change them. If the PR changes a file they come from, or comes from a fork, show the commands and run them only after the user's ok. Report only diagnostics the diff introduced.
 5. **Context in four lines,** from the diff first and the description second, written to `$work/context.md` for the reviewers (with the review language, without your findings) and shown in the table:
    - **Problem:** what is wrong or missing today.
    - **How:** what the change does, mechanically.
    - **Touches:** files, modules, contracts, other repositories.
    - **Says vs does:** `ok`, or the gap, which is itself a finding.
+
+   Then, for the reviewers, the docs: a subagent gets the docs folder's path and reads it; an external reviewer only reads inside the worktree, so append `CODESTYLE.md`, the presets it names, `ARCHITECTURE.md`, `DOMAIN.md` and `DIVERGENCES.md` to `$work/context.md` under `# The repository's rules`. They are sent with the diff, and *Integrations* names the neighboring repositories: leave that section out when the user asked to keep other repositories' names private.
 6. **Start the reviewers** (if any flag), in the background, before reviewing.
 7. **Review** (when alone), only what the change does, every finding anchored on a `+` line or a behavior it causes; `git blame` sorts out pre-existing (`shared/findings.md`). Two passes:
    - local bugs: control flow, `None`/end of stream, off-by-one, swallowed errors, resource lifetimes, shared state;
-   - the criteria: `.dtb/` rules and invariants, `CODESTYLE.md` (the presets' *Clean code*, *Testing*, *Performance*, *Security* and the AI-written tells under *For the AI that maintains it*), cohesion with how *this* repository does it.
-8. **Reach:** for every changed shared surface (exported name, config key, format, flag), search who uses it, here and in other clones at hand. Cite `file:line`, or "searched X for Y, nothing".
+   - the criteria: the rules and invariants of `DOMAIN.md` and `ARCHITECTURE.md`, `CODESTYLE.md` and its presets (the presets' *Clean code*, *Testing*, *Performance*, *Security* and the AI-written tells under *For the AI that maintains it*), cohesion with how *this* repository does it.
+8. **Reach:** for every changed shared surface (exported name, config key, format, flag), search who uses it, here and in the other checkouts of the workspace (`~/.dtb/workspaces.toml`, the consumers in *Integrations* and the workspace map). Cite `file:line`, or "searched X for Y, nothing".
 9. **Check and consolidate.** Every finding, yours or a reviewer's, is checked in the code: open the line, follow the call, reproduce when you can. What doesn't hold goes to *Discarded* with the reason. Findings on the same line and problem merge into one row with every reviewer that found it; agreement raises confidence but never replaces the check. Final P and confidence are yours.
 10. **Show the table and stop.** The user flips DO/WON'T, edits text, or says `skip <row> — <reason>`.
 11. **Post** only the DO rows (PR target, without `--no-post`). Local target: offer to open a branch and a PR with the DO fixes, following `dtb:git`.

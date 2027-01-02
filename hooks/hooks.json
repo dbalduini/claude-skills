@@ -1,0 +1,16 @@
+{
+  "description": "Point each session to the repository's dtb docs in ~/.dtb and warn when they are out of date.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/dtb_docs.py\" session-start",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

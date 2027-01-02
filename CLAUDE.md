@@ -1,6 +1,6 @@
 # claude-skills
 
-The `dtb` Claude Code plugin. Skills in `skills/<name>/SKILL.md`, style presets in `presets/codestyle/`, files several skills read in `shared/`. `drafts/` is local only and never committed.
+The `dtb` Claude Code plugin. Skills in `skills/<name>/SKILL.md`, style presets in `presets/codestyle/`, files several skills read in `shared/`, the SessionStart hook in `hooks/`. `drafts/` is local only and never committed.
 
 ## Rules
 
@@ -12,5 +12,5 @@ The `dtb` Claude Code plugin. Skills in `skills/<name>/SKILL.md`, style presets 
 
 ```bash
 claude plugin validate .
-uvx ruff check --line-length 100 skills/*/scripts && uvx ruff format --check --line-length 100 skills/*/scripts
+uvx ruff check --line-length 100 skills/*/scripts hooks && uvx ruff format --check --line-length 100 skills/*/scripts hooks
 ```
