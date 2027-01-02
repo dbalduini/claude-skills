@@ -4,11 +4,12 @@ How a finding is weighed, by `code-review` and `code-review-reply`.
 
 ## Priority
 
-- **P0, wrong result or a break:** a local bug, corrupted or lost data, a crash on a real input, a consumer broken, a rule of `.dtb/DOMAIN.md` or an invariant of `.dtb/ARCHITECTURE.md` broken, a secret in the diff, CI red.
-- **P1, fix before merge:** nothing is wrong yet, but it will cost: performance on the usual suspects, thread safety, a new mechanism beside one that already does the same, dead code, overengineering, new code against `.dtb/CODESTYLE.md` (including new code that copies a listed divergence instead of the preset), new behavior without a test where the repository requires one.
-- **P2, a nit on the change:** naming, readability, a comment a better name would replace, a docstring's form, a log line's shape, a `.dtb/GLOSSARY.md` term used with another meaning.
+- **P0, wrong result or a break:** a local bug, corrupted or lost data, a crash on a real input, a consumer broken (one named in `ARCHITECTURE.md`, *Integrations*, or found by the reach search), a rule of `DOMAIN.md` or an invariant of `ARCHITECTURE.md` broken, a secret in the diff, CI red.
+- **P1, fix before merge:** nothing is wrong yet, but it will cost: performance on the usual suspects, thread safety, a new mechanism beside one that already does the same, dead code, overengineering, new code against `CODESTYLE.md` and its presets (including new code that copies a row of `DIVERGENCES.md` instead of following the preset), new behavior without a test where the repository requires one.
+- **P2, a nit on the change:** naming, readability, a comment a better name would replace, a docstring's form, a log line's shape, a term of `DOMAIN.md`, *Vocabulary*, used with another meaning or replaced by a synonym it says to avoid.
 - **P3, clean code:** duplication, magic literals, signatures, nesting. Never inline: one batched summary. Skipped when the change already has 10 or more P0–P2 findings.
-- **Structure without `.dtb/`:** a change that moves modules or brings a new domain term without updating `.dtb/ARCHITECTURE.md` or `.dtb/GLOSSARY.md` is a P2.
+- **A contract of `CARD.md`** (route, event, CLI, JSON key, release asset, config key) that the change alters: each consumer in *Integrations* and the workspace map is checked; one the change breaks is a P0, and a consumer that needs an adjustment the PR doesn't mention is a P1.
+- **The docs** (`ARCHITECTURE.md`, `DOMAIN.md`, … in `~/.dtb/repos/<owner>/<repo>/`) live outside the repository, so a PR cannot update them and that is never a finding. A change that makes them wrong (a moved unit, a new term, a new consumer) is one line in the report: the unit that will need `/dtb:sync`.
 
 ## Confidence
 

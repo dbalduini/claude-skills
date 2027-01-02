@@ -5,11 +5,10 @@
 ## The range
 
 ```sh
-rg -o 'dtb: based on [0-9a-f]+' .dtb/                # start point
-git log -1 --format=%H -- .dtb/                     # fallback start point
-git log -1 --format=%cI <start>                     # its date, for the PR search
-git log --oneline <start>..HEAD
-git diff --name-status --find-renames <start> HEAD
+rg -o 'dtb: unit \S+ based on [0-9a-f]+' <docs>/ARCHITECTURE.md   # start point of each unit
+git log -1 --format=%cI <start>                     # its date, for the PR and note search
+git log --oneline <start>..HEAD -- <unit>
+git diff --name-status --find-renames <start> HEAD -- <unit>
 ```
 
 ## Merged PRs
